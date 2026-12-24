@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 
@@ -12,6 +13,10 @@ from bodice import Measurements, outline, cutting_line
 from blocks import STYLES, generate
 from export_pdf import export
 from clients import ClientsPanel
+from api_client import ApiClient
+from database import Database
+
+API_URL = os.environ.get("SEWCAD_API")  # unset = work offline
 
 FIELDS = [("bust", "Bust", 100, 60, 160), ("waist", "Waist", 80, 45, 160),
           ("hip", "Hip", 110, 60, 170), ("arm_length", "Arm length", 60, 40, 80),
@@ -54,8 +59,9 @@ class Window(QWidget):
         self.scene = QGraphicsScene()
         self.view = QGraphicsView(self.scene)
         self.view.setRenderHint(QPainter.Antialiasing)
+        self.api = ApiClient(API_URL) if API_URL else None
         layout = QHBoxLayout(self)
-        layout.addWidget(ClientsPanel(self))
+        layout.addWidget(ClientsPanel(self, self.api or Database()))
         layout.addLayout(side)
         layout.addWidget(self.view, 1)
         self.style.currentTextChanged.connect(self.draw)
@@ -71,12 +77,18 @@ class Window(QWidget):
         m = self.measurements()
         if m is None:
             return
+        style = self.style.currentText()
+        try:
+            pieces = self.api.generate(style, m.model_dump()) if self.api else generate(m, style)
+        except OSError as error:
+            QMessageBox.warning(self, "Server not reachable", str(error))
+            return
         self.scene.clear()
         solid = QPen(self.palette().text().color(), 0)
         dashed = QPen(solid)
         dashed.setStyle(Qt.DashLine)
         offset = 0
-        for piece in generate(m, self.style.currentText()):
+        for piece in pieces:
             items = [self.scene.addPath(path_of(cutting_line(piece)), solid),
                      self.scene.addPath(path_of(outline(piece)), dashed)]
             items += [self.scene.addPath(path_of(d, False), solid) for d in piece["darts"]]
@@ -115,6 +127,7 @@ class Window(QWidget):
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
+    sys.excepthook = lambda kind, error, trace: QMessageBox.warning(None, "SewCAD error", str(error))
     window = Window()
     window.show()
     sys.exit(app.exec())

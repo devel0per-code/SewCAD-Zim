@@ -33,7 +33,12 @@ class ClientsPanel(QWidget):
     def refresh(self):
         self.list.clear()
         self.dates.clear()
-        for client_id, name, phone in self.db.search(self.search.text().strip()):
+        try:
+            rows = self.db.search(self.search.text().strip())
+        except OSError as error:
+            QMessageBox.warning(self, "Server not reachable", str(error))
+            return
+        for client_id, name, phone in rows:
             item = QListWidgetItem(f"{name}  {phone}")
             item.setData(Qt.UserRole, (client_id, name, phone))
             self.list.addItem(item)

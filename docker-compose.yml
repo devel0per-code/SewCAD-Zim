@@ -5,26 +5,26 @@ services:
       POSTGRES_DB: sewcaddb
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-    ports:
-      - "5432:5432"
+    ports: ["127.0.0.1:5432:5432"]
     volumes:
       - postgres_data:/var/lib/postgresql/data
-
-  backend-java:
-    build: ./backend-java
-    ports:
-      - "8080:8080"
-    depends_on:
-      - db
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/sewcaddb
-
+      - ./docs/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sewcaddb"]
+      interval: 5s
+      retries: 10
   engine-python:
     build: ./engine-python
-    ports:
-      - "5000:5000"
+    ports: ["127.0.0.1:5000:5000"]
+  backend-java:
+    build: ./backend-java
+    ports: ["127.0.0.1:8080:8080"]
     depends_on:
-      - backend-java
+      db: {condition: service_healthy}
+      engine-python: {condition: service_started}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/sewcaddb
+      ENGINE_URL: http://engine-python:5000
 
 volumes:
   postgres_data:
