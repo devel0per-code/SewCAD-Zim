@@ -361,8 +361,9 @@ cd frontend-qt && pip install -r requirements.txt && python main.py
 ## 👤 Author
 
 **Farai Mthabisi Mhindurwa**
-Computer Science Student | Harare, Zimbabwe
-Building tools for local tailors and farmers.
+Computer Science Student 
+ Harare, Zimbabwe
+
 
 ## 📄 License
 
