@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDoubleSpinBox, QFileDia
 from bodice import Measurements, outline, cutting_line
 from blocks import STYLES, generate
 from export_pdf import export
+from clients import ClientsPanel
 
 FIELDS = [("bust", "Bust", 100, 60, 160), ("waist", "Waist", 80, 45, 160),
           ("hip", "Hip", 110, 60, 170), ("arm_length", "Arm length", 60, 40, 80),
@@ -31,7 +32,7 @@ class Window(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("SewCAD-Zim: Pattern blocks")
-        self.resize(900, 600)
+        self.resize(1200, 700)
         form = QFormLayout()
         self.boxes = {}
         self.style = QComboBox()
@@ -54,6 +55,7 @@ class Window(QWidget):
         self.view = QGraphicsView(self.scene)
         self.view.setRenderHint(QPainter.Antialiasing)
         layout = QHBoxLayout(self)
+        layout.addWidget(ClientsPanel(self))
         layout.addLayout(side)
         layout.addWidget(self.view, 1)
         self.style.currentTextChanged.connect(self.draw)
