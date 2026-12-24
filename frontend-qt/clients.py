@@ -1,3 +1,4 @@
+import sqlite3
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QLabel, QLineEdit, QListWidget, QListWidgetItem,
     QMessageBox, QPushButton, QVBoxLayout, QWidget)
@@ -15,14 +16,18 @@ class ClientsPanel(QWidget):
         self.dates = QComboBox()
         save = QPushButton("Save measurements")
         load = QPushButton("Load measurements")
+        edit = QPushButton("Update name / phone")
+        delete = QPushButton("Delete client")
         layout = QVBoxLayout(self)
         for widget in (QLabel("Clients"), self.search, self.list, self.name, self.phone, save,
-                       QLabel("Measurement history"), self.dates, load):
+                       QLabel("Measurement history"), self.dates, load, edit, delete):
             layout.addWidget(widget)
         self.search.textChanged.connect(self.refresh)
         self.list.currentItemChanged.connect(self.select)
         save.clicked.connect(self.save)
         load.clicked.connect(self.load)
+        edit.clicked.connect(self.edit)
+        delete.clicked.connect(self.delete)
         self.refresh()
 
     def refresh(self):
@@ -66,3 +71,29 @@ class ClientsPanel(QWidget):
             if key in self.window.boxes:
                 self.window.boxes[key].setValue(value)
         self.window.draw()
+
+    def selected(self):
+        item = self.list.currentItem()
+        if not item:
+            QMessageBox.information(self, "No client", "Select a client first.")
+            return None
+        return item.data(Qt.UserRole)
+
+    def edit(self):
+        client, name = self.selected(), self.name.text().strip()
+        if client and name:
+            try:
+                self.db.update(client[0], name, self.phone.text().strip())
+            except sqlite3.IntegrityError:
+                QMessageBox.warning(self, "Already exists", "Another client has that name and phone.")
+                return
+            self.refresh()
+
+    def delete(self):
+        client = self.selected()
+        if client and QMessageBox.question(self, "Delete client",
+                f"Delete {client[1]} and all their measurements?") == QMessageBox.Yes:
+            self.db.delete(client[0])
+            self.name.clear()
+            self.phone.clear()
+            self.refresh()

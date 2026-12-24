@@ -33,3 +33,12 @@ class Database:
         rows = self.db.execute("SELECT created_at, data FROM measurement_profiles WHERE client_id=? "
                                "ORDER BY profile_id DESC", (client_id,))
         return [(date, json.loads(data)) for date, data in rows]
+
+    def update(self, client_id, name, phone):
+        with self.db:
+            self.db.execute("UPDATE clients SET full_name=?, phone=? WHERE client_id=?", (name, phone, client_id))
+
+    def delete(self, client_id):
+        with self.db:
+            self.db.execute("DELETE FROM measurement_profiles WHERE client_id=?", (client_id,))
+            self.db.execute("DELETE FROM clients WHERE client_id=?", (client_id,))
