@@ -3,6 +3,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QLabel, QLineEdit, QListWidget, QListWidgetItem,
     QMessageBox, QPushButton, QVBoxLayout, QWidget)
 from database import Database
+from api_client import ApiClient
+from sync import upload
 
 class ClientsPanel(QWidget):
     def __init__(self, window, database=None):
@@ -26,6 +28,10 @@ class ClientsPanel(QWidget):
         self.list.currentItemChanged.connect(self.select)
         save.clicked.connect(self.save)
         load.clicked.connect(self.load)
+        if isinstance(self.db, ApiClient):
+            send = QPushButton("Upload offline clients")
+            send.clicked.connect(self.upload)
+            layout.addWidget(send)
         edit.clicked.connect(self.edit)
         delete.clicked.connect(self.delete)
         self.refresh()
@@ -102,3 +108,12 @@ class ClientsPanel(QWidget):
             self.name.clear()
             self.phone.clear()
             self.refresh()
+
+    def upload(self):
+        try:
+            sent = upload(Database(), self.db)
+        except OSError as error:
+            QMessageBox.warning(self, "Upload stopped", f"{error}\nIt is safe to try again.")
+            return
+        self.refresh()
+        QMessageBox.information(self, "Upload finished", f"{sent} measurement record(s) uploaded.")
